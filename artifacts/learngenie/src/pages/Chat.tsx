@@ -11,9 +11,11 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card } from "@/components/ui/card";
-import { MessageSquare, Plus, Trash2, Send, Bot, User, Loader2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { MessageSquare, Plus, Trash2, Send, Bot, User, Loader2, Paperclip, X, FileText, ChevronDown } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -35,6 +37,10 @@ export default function Chat() {
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState("");
+  const [docContext, setDocContext] = useState("");
+  const [docName, setDocName] = useState("");
+  const [showDocPanel, setShowDocPanel] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -42,6 +48,22 @@ export default function Chat() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [currentConvo?.messages, streamingContent]);
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 500_000) { toast.error("File too large. Max 500KB."); return; }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = ev.target?.result as string;
+      setDocContext(text.slice(0, 8000));
+      setDocName(file.name);
+      setShowDocPanel(true);
+      toast.success(`"${file.name}" attached`);
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
 
   const handleNewChat = () => {
     createConvo.mutate(
@@ -87,7 +109,9 @@ export default function Chat() {
       }
     }
 
-    const userMsg = input;
+    const userMsg = docContext
+      ? `[Document: ${docName || "Attached Document"}]\n\n${docContext}\n\n---\n\n${input}`
+      : input;
     setInput("");
     setIsStreaming(true);
     setStreamingContent("");
@@ -98,7 +122,7 @@ export default function Chat() {
         if (!old) return old;
         return {
           ...old,
-          messages: [...(old.messages || []), { id: Date.now(), role: "user", content: userMsg, createdAt: new Date().toISOString() }]
+          messages: [...(old.messages || []), { id: Date.now(), role: "user", content: input, createdAt: new Date().toISOString() }]
         };
       });
     }
@@ -248,23 +272,96 @@ export default function Chat() {
         </div>
         
         <div className="p-4 bg-background border-t">
-          <form onSubmit={handleSend} className="relative max-w-3xl mx-auto flex items-end gap-2">
-            <Input 
-              placeholder="Message AI Tutor..." 
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              className="pr-12 py-6 rounded-2xl bg-muted/50 border-muted-foreground/20 focus-visible:ring-primary/50"
-              disabled={isStreaming}
-            />
-            <Button 
-              type="submit" 
-              size="icon" 
-              disabled={!input.trim() || isStreaming}
-              className="absolute right-2 bottom-2 h-9 w-9 rounded-xl"
-            >
-              {isStreaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            </Button>
-          </form>
+          <div className="max-w-3xl mx-auto space-y-2">
+            {/* Document context panel */}
+            <AnimatePresence>
+              {showDocPanel && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  className="overflow-hidden"
+                >
+                  <div className="border rounded-xl bg-muted/40 p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-sm font-medium">
+                        <FileText className="h-4 w-4 text-primary" />
+                        <span className="truncate max-w-[200px]">{docName || "Document"}</span>
+                        <Badge variant="secondary" className="text-xs">Attached</Badge>
+                      </div>
+                      <Button
+                        variant="ghost" size="icon" className="h-6 w-6"
+                        onClick={() => { setDocContext(""); setDocName(""); setShowDocPanel(false); }}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                    {docContext && (
+                      <Textarea
+                        value={docContext}
+                        onChange={e => setDocContext(e.target.value)}
+                        className="text-xs h-20 font-mono resize-none bg-background"
+                        placeholder="Paste or edit document content here…"
+                      />
+                    )}
+                    <p className="text-xs text-muted-foreground">This document will be included as context for your next message.</p>
+                  </div>
+                </motion.div>
+              )}
+              {!showDocPanel && (
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  onClick={() => setShowDocPanel(true)}
+                >
+                  <Paperclip className="h-3.5 w-3.5" />
+                  Ask about a document (.txt, paste content)
+                </button>
+              )}
+            </AnimatePresence>
+
+            {showDocPanel && !docContext && (
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Paperclip className="h-3.5 w-3.5" /> Upload .txt file
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs"
+                  onClick={() => setDocContext(" ")}
+                >
+                  <FileText className="h-3.5 w-3.5" /> Paste content
+                </Button>
+                <input ref={fileInputRef} type="file" accept=".txt,.md,.csv" className="hidden" onChange={handleFileUpload} />
+              </div>
+            )}
+
+            <form onSubmit={handleSend} className="relative flex items-end gap-2">
+              <Input 
+                placeholder={docContext ? "Ask a question about the document…" : "Message AI Tutor..."} 
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                className="pr-12 py-6 rounded-2xl bg-muted/50 border-muted-foreground/20 focus-visible:ring-primary/50"
+                disabled={isStreaming}
+              />
+              <Button 
+                type="submit" 
+                size="icon" 
+                disabled={!input.trim() || isStreaming}
+                className="absolute right-2 bottom-2 h-9 w-9 rounded-xl"
+              >
+                {isStreaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              </Button>
+            </form>
+          </div>
         </div>
       </div>
     </div>

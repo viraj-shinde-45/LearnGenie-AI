@@ -10,7 +10,9 @@ import {
   User, 
   Menu,
   Moon,
-  Sun
+  Sun,
+  Sparkles,
+  CalendarRange,
 } from "lucide-react";
 import { useState } from "react";
 import { useTheme } from "./ThemeProvider";
@@ -24,6 +26,8 @@ const navItems = [
   { href: "/flashcards", label: "Flashcards", icon: BrainCircuit },
   { href: "/notes", label: "Notes", icon: FileText },
   { href: "/progress", label: "Progress", icon: TrendingUp },
+  { href: "/insights", label: "AI Insights", icon: Sparkles },
+  { href: "/calendar", label: "Calendar", icon: CalendarRange },
 ];
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
@@ -55,50 +59,57 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
 
-        <div className="flex-1 overflow-y-auto py-4">
-          <nav className="grid gap-1 px-3">
+        <div className="flex-1 overflow-y-auto py-3">
+          <nav className="grid gap-0.5 px-3">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = location === item.href || location.startsWith(item.href + "/");
+              const isPremium = item.href === "/insights";
               
               return (
                 <Link 
                   key={item.href} 
                   href={item.href}
                   className={`
-                    flex items-center gap-3 rounded-lg px-3 py-2 transition-all
+                    flex items-center gap-3 rounded-lg px-3 py-2 transition-all text-sm
                     ${isActive 
                       ? "bg-primary text-primary-foreground font-medium shadow-sm" 
                       : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"}
                   `}
                   onClick={() => setSidebarOpen(false)}
                 >
-                  <Icon className="h-5 w-5" />
-                  {item.label}
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="flex-1">{item.label}</span>
+                  {isPremium && !isActive && (
+                    <span className="text-[10px] font-bold bg-accent/20 text-accent px-1.5 py-0.5 rounded">AI</span>
+                  )}
                 </Link>
               );
             })}
           </nav>
         </div>
 
-        <div className="p-4 border-t">
-          <div className="flex items-center justify-between mb-4">
-            <Button variant="ghost" size="icon" onClick={toggleTheme} className="w-full justify-start gap-3 px-3">
-              {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-              <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
-            </Button>
-          </div>
+        <div className="p-3 border-t space-y-0.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleTheme}
+            className="w-full justify-start gap-3 px-3 text-sidebar-foreground hover:bg-sidebar-accent"
+          >
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            <span className="text-sm">{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+          </Button>
           <Link 
             href="/profile"
             className={`
-              flex items-center gap-3 rounded-lg px-3 py-2 transition-all
+              flex items-center gap-3 rounded-lg px-3 py-2 transition-all text-sm
               ${location === "/profile" 
                 ? "bg-primary text-primary-foreground font-medium shadow-sm" 
                 : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"}
             `}
             onClick={() => setSidebarOpen(false)}
           >
-            <User className="h-5 w-5" />
+            <User className="h-4 w-4" />
             Profile
           </Link>
         </div>
@@ -114,7 +125,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
             <BrainCircuit className="h-5 w-5" />
             LearnGenie
           </div>
-          <div className="w-10" /> {/* Spacer */}
+          <div className="w-10" />
         </header>
         
         <div className="flex-1 p-4 md:p-8 overflow-y-auto">

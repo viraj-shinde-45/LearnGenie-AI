@@ -7,6 +7,7 @@ import flashcardsRouter from "./flashcards";
 import progressRouter from "./progress";
 import chatRouter from "./chat";
 import notesRouter from "./notes";
+import insightsRouter from "./insights";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(flashcardsRouter);
 router.use(progressRouter);
 router.use(chatRouter);
 router.use(notesRouter);
+router.use(insightsRouter);
 
 export default router;

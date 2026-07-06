@@ -17,6 +17,8 @@ import FlashcardDetail from "@/pages/FlashcardDetail";
 import Progress from "@/pages/Progress";
 import Notes from "@/pages/Notes";
 import Profile from "@/pages/Profile";
+import Insights from "@/pages/Insights";
+import Calendar from "@/pages/Calendar";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -67,6 +69,14 @@ function AppRouter() {
       
       <Route path="/notes">
         <MainLayout><Notes /></MainLayout>
+      </Route>
+
+      <Route path="/insights">
+        <MainLayout><Insights /></MainLayout>
+      </Route>
+
+      <Route path="/calendar">
+        <MainLayout><Calendar /></MainLayout>
       </Route>
 
       <Route path="/profile">
